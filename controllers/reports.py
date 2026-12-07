@@ -84,6 +84,16 @@ DESIGN_NUMBERS_HEADERS = [
     "Серийный в 1С",
 ]
 
+TRAINS_SERIES_SQL = """
+select tr.name as train, ser.name as series, dir.name as direction
+from train tr
+left join train_series ser on ser.id = tr.id_train_series
+left join direction dir on dir.id = tr.id_direction
+order by tr.name
+"""
+
+TRAINS_SERIES_HEADERS = ["Поезд", "Серия", "Направление"]
+
 
 def build_xlsx(headers: list[str], rows: list[tuple]) -> bytes:
     workbook = Workbook()
@@ -133,3 +143,8 @@ class ReportsController(Controller):
     async def design_numbers(self, db_session: NamedDependency[AsyncSession]) -> Response:
         content = await report_xlsx(db_session, DESIGN_NUMBERS_SQL, DESIGN_NUMBERS_HEADERS)
         return xlsx_response(content, "design_numbers")
+
+    @get("/trains-series")
+    async def trains_series(self, db_session: NamedDependency[AsyncSession]) -> Response:
+        content = await report_xlsx(db_session, TRAINS_SERIES_SQL, TRAINS_SERIES_HEADERS)
+        return xlsx_response(content, "trains_series")

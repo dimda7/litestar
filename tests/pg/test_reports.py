@@ -8,6 +8,8 @@ from controllers.reports import (
     DESIGN_NUMBERS_SQL,
     TECHCARDS_OPERATIONS_HEADERS,
     TECHCARDS_OPERATIONS_SQL,
+    TRAINS_SERIES_HEADERS,
+    TRAINS_SERIES_SQL,
     report_xlsx,
 )
 
@@ -17,6 +19,7 @@ from controllers.reports import (
     [
         (TECHCARDS_OPERATIONS_SQL, TECHCARDS_OPERATIONS_HEADERS),
         (DESIGN_NUMBERS_SQL, DESIGN_NUMBERS_HEADERS),
+        (TRAINS_SERIES_SQL, TRAINS_SERIES_HEADERS),
     ],
 )
 async def test_report_opens_with_headers(pg_session, sql, headers):
