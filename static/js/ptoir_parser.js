@@ -12,6 +12,18 @@ document.getElementById('action-modal').addEventListener('click', function(e) {
     if (e.target === this) closeModal();
 });
 
+function showDeactivateModal() {
+    document.getElementById('deactivate-modal').style.display = 'flex';
+}
+
+function closeDeactivateModal() {
+    document.getElementById('deactivate-modal').style.display = 'none';
+}
+
+document.getElementById('deactivate-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeDeactivateModal();
+});
+
 function showHoursModal() {
     document.getElementById('hours-modal').style.display = 'flex';
 }
@@ -100,6 +112,46 @@ function executeUpdate() {
     showProgress();
 
     postForm('/ptoir-parser/execute-sql/start', buildFormData())
+        .then(({ task_id }) => pollProgress('/ptoir-parser/progress/' + task_id, (data) => {
+            hideProgress();
+            if (data.status === 'error') {
+                handleErrors(data);
+            } else {
+                alert(data.message);
+                location.reload();
+            }
+        }))
+        .catch(err => { hideProgress(); alert('Ошибка запроса: ' + err.message); });
+}
+
+function downloadDeactivateSQL() {
+    closeDeactivateModal();
+    document.getElementById('error-box').style.display = 'none';
+    document.querySelectorAll('#data-tbody tr').forEach(r => r.classList.remove('error-row'));
+    showProgress();
+
+    postForm('/ptoir-parser/deactivate/generate-sql/start', buildFormData())
+        .then(({ task_id }) => pollProgress('/ptoir-parser/progress/' + task_id, (data) => {
+            hideProgress();
+            if (data.status === 'error') {
+                handleErrors(data);
+            } else {
+                downloadFile([data.sql], 'text/sql', 'deactivate_ptoir.sql');
+            }
+        }))
+        .catch(err => { hideProgress(); alert('Ошибка запроса: ' + err.message); });
+}
+
+function executeDeactivate() {
+    closeDeactivateModal();
+    document.getElementById('error-box').style.display = 'none';
+    document.querySelectorAll('#data-tbody tr').forEach(r => r.classList.remove('error-row'));
+
+    if (!confirm('Деактивировать все ПТОиР из файла в базе данных?')) return;
+
+    showProgress();
+
+    postForm('/ptoir-parser/deactivate/execute-sql/start', buildFormData())
         .then(({ task_id }) => pollProgress('/ptoir-parser/progress/' + task_id, (data) => {
             hideProgress();
             if (data.status === 'error') {
