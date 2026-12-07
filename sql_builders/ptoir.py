@@ -88,3 +88,26 @@ def delete_main(valid_rows: list[dict]) -> list[str]:
             f"DELETE FROM public.main_ptoir_status WHERE number_ptoir IN ({numbers});",
         ]
     return sql_lines
+
+
+INACTIVE_STATUS = "INACTIVE"
+
+
+def deactivate(valid_rows: list[dict], id_user: int) -> list[str]:
+    # ptoir_status is the status history by number: a new INACTIVE row is added
+    # (main_number_ptoir copied from the current one) and ptoir is pointed at it.
+    sql_lines: list[str] = []
+    for vr in valid_rows:
+        sql_lines += [
+            "INSERT INTO public.ptoir_status "
+            "(number_ptoir, main_number_ptoir, id_ptoir_status_types, date_status, id_user_change) "
+            "SELECT p.number_ptoir, COALESCE(s.main_number_ptoir, m.number_ptoir), "
+            f"(SELECT t.id FROM public.ptoir_status_types t WHERE t.status = '{INACTIVE_STATUS}'), "
+            f"LOCALTIMESTAMP, {id_user} FROM public.ptoir p "
+            "LEFT JOIN public.ptoir_status s ON s.id = p.id_ptoir_status "
+            "LEFT JOIN public.main_ptoir m ON m.id = p.id_main_ptoir "
+            f"WHERE p.id = {vr['id']};",
+            "UPDATE public.ptoir SET id_ptoir_status = currval('public.ptoir_status_id_seq'), is_active = FALSE "
+            f"WHERE id = {vr['id']};",
+        ]
+    return sql_lines
