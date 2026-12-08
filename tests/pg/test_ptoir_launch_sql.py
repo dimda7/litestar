@@ -2,7 +2,7 @@
 
 The page executes exactly what ptoir.update_ptoir builds (through sql_tasks), so
 the test runs that SQL and checks what it leaves in ptoir / ptoir_level_warning:
-the Moscow-time Excel dates land shifted to UTC, and the ПТОиР is switched on.
+date_activation is the Excel date as is, zero_point_value a UTC epoch, and the ПТОиР is switched on.
 The downloadable BEGIN; ... COMMIT; variant is not run — its COMMIT would end
 the fixture's transaction.
 """
@@ -60,7 +60,7 @@ async def test_launch_sets_activation_interval_and_zero_point(
             text("SELECT date_activation, interval, is_active FROM public.ptoir WHERE id = :p"), {"p": id_ptoir}
         )
     ).one()
-    assert tuple(ptoir) == (datetime(2026, 7, 13, 9, 0), 30, True)
+    assert tuple(ptoir) == (datetime(2026, 7, 13, 12, 0), 30, True)
     assert (
         await pg_session.scalar(
             text("SELECT zero_point_value FROM public.ptoir_level_warning WHERE id = :w"), {"w": id_warning}

@@ -14,10 +14,20 @@ from sql_builders import ptoir as ptoir_sql
 
 from .common import PATH, logger
 
-# Excel dates are entered in Moscow time while date_activation/zero_point_value
-# are stored in UTC (see the old update_ptoir function) — hence the 3 hour shift
-# everywhere.
+# Excel dates are entered in Moscow time. zero_point_value is a UTC epoch, so
+# MSK_OFFSET is subtracted from it; date_activation is stored exactly as in the
+# file (user decision).
 MSK_OFFSET = timedelta(hours=3)
+
+
+def parse_excel_date(raw: object) -> datetime:
+    # parser_storage stores rows as JSON, so an Excel datetime arrives as an ISO
+    # string; dayfirst=True would read "2014-06-01" as 6 January
+    text = str(raw).strip()
+    try:
+        return datetime.fromisoformat(text)
+    except ValueError:
+        return date_parser.parse(text, dayfirst=True)
 
 
 async def validate_launch_rows(
@@ -108,9 +118,9 @@ async def validate_launch_rows(
 
         try:
             if isinstance(date_raw, datetime):
-                date_activation = date_raw - MSK_OFFSET
+                date_activation = date_raw
             else:
-                date_activation = date_parser.parse(str(date_raw), dayfirst=True) - MSK_OFFSET
+                date_activation = parse_excel_date(date_raw)
         except Exception:
             errors.append(
                 {"row": row_num, "field": "Дата активации", "message": f"Некорректная дата активации: '{date_raw}'"}
@@ -130,7 +140,7 @@ async def validate_launch_rows(
             zero_point_value = int(str(service_raw).strip())
         else:
             try:
-                service_dt = date_parser.parse(str(service_raw), dayfirst=True) - MSK_OFFSET
+                service_dt = parse_excel_date(service_raw) - MSK_OFFSET
                 service_dt = service_dt.replace(tzinfo=timezone.utc)
                 zero_point_value = int(service_dt.timestamp())
             except Exception:

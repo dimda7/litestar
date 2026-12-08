@@ -1,6 +1,6 @@
 """Validation tests for validate_launch_rows (controllers/ptoir_parser/launch.py)."""
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from controllers.ptoir_parser.launch import validate_launch_rows
 from tests.conftest import make_active, make_counter_type, make_ptoir, make_ptoir_level_warning
@@ -35,7 +35,7 @@ async def test_valid_mileage_row_passes(db_session):
     errors, valid_rows = await validate(db_session, [make_row(service_value=7362771)])
 
     assert errors == []
-    assert valid_rows == [(ptoir_id, datetime(2026, 7, 12, 21, 0), 2, lw_id, 7362771)]
+    assert valid_rows == [(ptoir_id, datetime(2026, 7, 13, 0, 0), 2, lw_id, 7362771)]
 
 
 async def test_mileage_stored_as_text_passes(db_session):
@@ -46,7 +46,7 @@ async def test_mileage_stored_as_text_passes(db_session):
     errors, valid_rows = await validate(db_session, [make_row(service_value=" 3753457 ")])
 
     assert errors == []
-    assert valid_rows == [(ptoir_id, datetime(2026, 7, 12, 21, 0), 2, lw_id, 3753457)]
+    assert valid_rows == [(ptoir_id, datetime(2026, 7, 13, 0, 0), 2, lw_id, 3753457)]
 
 
 async def test_missing_ptoir_reported(db_session):
@@ -133,3 +133,40 @@ async def test_time_based_service_value_parsed_as_epoch(db_session):
     assert valid_rows[0][0] == ptoir_id
     assert valid_rows[0][3] == lw_id
     assert isinstance(valid_rows[0][4], int)
+
+
+async def test_iso_date_string_keeps_month(db_session):
+    # rows reach the validator through parser_storage's JSON, which turns the
+    # Excel datetime into "YYYY-MM-DD HH:MM:SS" — dayfirst must not swap it
+    ct_id = await make_counter_type(db_session, "Пробег")
+    ptoir_id = await make_ptoir(db_session, "ТО0001")
+    lw_id = await make_ptoir_level_warning(db_session, ptoir_id, ct_id)
+
+    errors, valid_rows = await validate(db_session, [make_row(date_activation="2014-06-01 00:00:00")])
+
+    assert errors == []
+    assert valid_rows == [(ptoir_id, datetime(2014, 6, 1, 0, 0), 2, lw_id, 1000)]
+
+
+async def test_dotted_date_string_is_day_first(db_session):
+    ct_id = await make_counter_type(db_session, "Пробег")
+    ptoir_id = await make_ptoir(db_session, "ТО0001")
+    await make_ptoir_level_warning(db_session, ptoir_id, ct_id)
+
+    errors, valid_rows = await validate(db_session, [make_row(date_activation="01.06.2014 00:00:00")])
+
+    assert errors == []
+    assert valid_rows[0][1] == datetime(2014, 6, 1, 0, 0)
+
+
+async def test_iso_service_date_string_keeps_month(db_session):
+    ct_id = await make_counter_type(db_session, "Время")
+    ptoir_id = await make_ptoir(db_session, "ТО0001")
+    await make_ptoir_level_warning(db_session, ptoir_id, ct_id)
+
+    errors, valid_rows = await validate(
+        db_session, [make_row(counter_type="Время", service_value="2014-06-01 03:00:00")]
+    )
+
+    assert errors == []
+    assert valid_rows[0][4] == int(datetime(2014, 6, 1, tzinfo=timezone.utc).timestamp())
