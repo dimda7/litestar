@@ -35,7 +35,11 @@ async def validate_serial_number(
     batch_numbers: set[str] = set()
 
     serial_column: str | None = next(
-        (k for k in (rows[0] if rows else {}) if str(k).strip().lower() in ("новый с/н", "новый серийный номер")),
+        (
+            k
+            for k in (rows[0] if rows else {})
+            if str(k).strip().lower() in ("новый с/н", "новый серийный номер", "серийный номер")
+        ),
         None,
     )
     modification_column: str | None = next(
@@ -47,7 +51,7 @@ async def validate_serial_number(
             {
                 "row": 0,
                 "field": "Новый с/н",
-                "message": "В файле не найдена колонка 'Новый с/н' (или 'Новый серийный номер')",
+                "message": "В файле не найдена колонка 'Новый с/н' (или 'Новый серийный номер', 'Серийный номер')",
             }
         )
         return errors, valid_rows

@@ -639,6 +639,16 @@ async def test_serial_number_old_column_name(db_session):
     assert valid_rows == [("VR1901004", "158150", None)]
 
 
+async def test_serial_number_plain_column_name(db_session):
+    await make_active(db_session, "VR1901004")
+
+    rows = [{"Актив": "VR1901004", "Серийный номер": "158150", "Модификация": "(1)"}]
+    errors, valid_rows = await validate_serial_number(db_session, rows)
+
+    assert errors == []
+    assert valid_rows == [("VR1901004", "158150", "(1)")]
+
+
 async def test_serial_number_missing_modification_column_reported(db_session):
     await make_active(db_session, "VR1901004")
 
