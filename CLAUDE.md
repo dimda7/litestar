@@ -68,6 +68,7 @@
   - `ptoir-parser.md` — `/ptoir-parser`: Деактивировать ПТОиР, Изменение моточасов, Удалить ПТОиР (#19), Удалить БПТОиР (#21)
   - `design-number-parser.md` — `/design-number-parser`: Изменить (#14), Обновить (#15), Создать (#16) ТМЦ номер
   - `techcard-parser.md` — `/techcard-parser`: Создать техкарты (#12), Наполнить операциями (#13)
+  - `order-parser.md` — `/order-parser`: Проставить трудозатраты (#50)
   - `mileage-correction.md` — `/mileage-correction`: rollback of a train's mileage with `counter_active_trigger` disabled
 
 ## Litestar Specifics

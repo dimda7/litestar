@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 from collections.abc import Awaitable, Callable
@@ -65,6 +66,11 @@ async def _validated(
     return errors, valid_rows
 
 
+async def _build_sql(op: SqlOperation, valid_rows: list, progress: dict) -> list[str]:
+    progress["phase"] = "generating"
+    return await asyncio.to_thread(op.build, valid_rows)
+
+
 def start_generate(data: dict, op: SqlOperation) -> Response:
     """generate_rows for a page that posts its rows in the form."""
     return generate_rows(json.loads(data.get("rows", "[]")), op)
@@ -89,7 +95,12 @@ def generate_rows(rows: list[dict], op: SqlOperation) -> Response:
 
         # a cell may hold a line break, which would end the comment and turn the rest into SQL
         skipped = [f"-- строка {e['row']} пропущена: {' '.join(e['message'].splitlines())}" for e in errors]
-        full_sql = "\n".join([*skipped, "BEGIN;", *op.build(valid_rows), "COMMIT;"])
+        try:
+            sql_lines = await _build_sql(op, valid_rows, progress)
+        except Exception as e:
+            progress.update(status="error", errors=_error(f"Ошибка генерации SQL: {e}"))
+            return
+        full_sql = "\n".join([*skipped, "BEGIN;", *sql_lines, "COMMIT;"])
         progress.update(status="done", sql=full_sql, count=len(valid_rows), errors=errors)
 
     return start_task(len(rows), run)
@@ -107,7 +118,7 @@ def execute_rows(rows: list[dict], op: SqlOperation) -> Response:
                     return
                 errors, valid_rows = validated
 
-                sql_lines = op.build(valid_rows)
+                sql_lines = await _build_sql(op, valid_rows, progress)
                 progress.update(processed=0, total=len(sql_lines), phase="executing")
                 try:
                     conn = await session.connection()
