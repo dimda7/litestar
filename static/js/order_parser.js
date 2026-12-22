@@ -14,9 +14,10 @@ document.querySelectorAll('.order-modal').forEach(modal => {
     });
 });
 
-function runOrderAction(operation, filename) {
+function runOrderAction(operation, action, filename) {
+    if (action !== 'generate' && action !== 'execute') return;
     closeModal(operation);
-    if (!filename && !confirm('Выполнить обновление всех строк в базе данных?')) return;
+    if (action === 'execute' && !confirm('Выполнить обновление всех строк в базе данных?')) return;
 
     document.getElementById('error-box').style.display = 'none';
     document.querySelectorAll('#data-tbody tr').forEach(r => r.classList.remove('error-row'));
@@ -25,13 +26,12 @@ function runOrderAction(operation, filename) {
     const formData = new FormData();
     formData.append('rows', JSON.stringify(ALL_ROWS));
     const prefix = operation === 'parent' ? '/order-parser/' : '/order-parser/labor-costs/';
-    const action = filename ? 'generate-sql/start' : 'execute-sql/start';
-    postForm(prefix + action, appendCsrfToken(formData))
+    postForm(prefix + action + '-sql/start', appendCsrfToken(formData))
         .then(({ task_id }) => pollProgress('/order-parser/progress/' + task_id, data => {
             hideProgress();
             if (data.status === 'error') {
                 handleErrors(data);
-            } else if (filename) {
+            } else if (action === 'generate') {
                 downloadFile([data.sql], 'text/sql', filename);
             } else {
                 alert(data.message);

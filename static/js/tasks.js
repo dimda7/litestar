@@ -12,6 +12,13 @@ function showProgress() {
 }
 
 function updateProgress(state) {
+    if (state.phase === 'generating') {
+        document.getElementById('progress-text').textContent = 'Формирование SQL...';
+        document.getElementById('progress-counts').textContent = '';
+        document.getElementById('progress-percent').textContent = '';
+        document.getElementById('progress-bar-fill').style.width = '100%';
+        return;
+    }
     const total = state.total || 0;
     const processed = state.processed || 0;
     const pct = total > 0 ? Math.min(100, Math.round((processed / total) * 100)) : 0;

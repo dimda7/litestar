@@ -1,5 +1,3 @@
-"""Validation tests for 'Проставить трудозатраты' (controllers/order_labor_costs.py)."""
-
 from datetime import datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -291,3 +289,19 @@ async def test_invalid_seconds_and_date_suffix(db_session: AsyncSession) -> None
         (2, "Время"),
         (3, "Дата начала"),
     ]
+
+
+async def test_reversed_interval_within_minute(db_session: AsyncSession) -> None:
+    await setup_statuses(db_session)
+    await make_user(db_session)
+    await make_order_in_status(db_session, "ЗН000891211")
+    row = make_row(**{"Дата окончания": "07.10.2026", "Время начала": "10:00:59", "Время окончания": "10:00:01"})
+    assert await errors_for(db_session, [row]) == [(1, "Дата окончания", "Окончание раньше начала")]
+
+
+async def test_later_rows_checked_after_invalid_status(db_session: AsyncSession) -> None:
+    await setup_statuses(db_session)
+    await make_user(db_session)
+    await make_order_in_status(db_session, "ЗН000891211")
+    rows = [make_row(Статус="UNKNOWN"), make_row(Работник="Missing")]
+    assert [(row, field) for row, field, _ in await errors_for(db_session, rows)] == [(1, "Статус"), (2, "Работник")]

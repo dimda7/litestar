@@ -1,3 +1,4 @@
+import asyncio
 import re
 from datetime import date, datetime, time, timedelta
 from functools import partial
@@ -27,12 +28,10 @@ COLUMNS = {
     "downtime": "Перерыв в выполнении",
 }
 WORKER_TYPES = {"подрядчик": "CONTRACTOR", "работник": "WORKER", "ученик": "STUDENT"}
-# The file holds Moscow time, the database stores UTC.
 MOSCOW_OFFSET = timedelta(hours=3)
 LOOKUP_CHUNK = 5000
 
-_TIME_RE = re.compile(r"(\d{1,2}):(\d{2})(?::[0-5]\d)?")
-# An Excel duration arrives as '55 days, 0:00:00' (str of a timedelta) or is typed as 'Ч:ММ'.
+_TIME_RE = re.compile(r"(\d{1,2}):(\d{2})(?::([0-5]\d))?")
 _DURATION_RE = re.compile(r"(?:(\d+) days?, )?(\d+):(\d{2})(?::[0-5]\d)?")
 
 
@@ -54,7 +53,7 @@ def parse_time(value: object) -> time | None:
     match = _TIME_RE.fullmatch(str(value or "").strip())
     if match is None or int(match[1]) > 23 or int(match[2]) > 59:
         return None
-    return time(int(match[1]), int(match[2]))
+    return time(int(match[1]), int(match[2]), int(match[3] or 0))
 
 
 def parse_minutes(value: object) -> int | None:
@@ -205,8 +204,10 @@ async def validate_labor_costs_rows(
     )
 
     valid: dict[str, dict] = {}
-    rejected: set[str] = set()
     for idx, (row, number) in enumerate(zip(rows, numbers, strict=True)):
+        if progress is not None and idx % 100 == 0:
+            progress["processed"] = idx
+            await asyncio.sleep(0)
         row_num = idx + 1
 
         def error(field: str, message: str, row_num: int = row_num) -> None:
@@ -223,7 +224,7 @@ async def validate_labor_costs_rows(
                     f"Статус '{status}' отличается от статуса '{valid[number]['status']}' в первой строке ЗН",
                 )
                 continue
-        elif number not in rejected:
+        else:
             matches = orders.get(number, [])
             order_error: tuple[str, str] | None = None
             if not matches:
@@ -238,7 +239,6 @@ async def validate_labor_costs_rows(
                 order_error = (COLUMNS["status"], f"Переход заказ-наряда '{number}' в статус '{status}' не разрешён")
             if order_error is not None:
                 error(*order_error)
-                rejected.add(number)
                 continue
             valid[number] = {
                 "id_order": matches[0]["id"],
@@ -248,17 +248,12 @@ async def validate_labor_costs_rows(
                 "status": status,
                 "labor": [],
             }
-        else:
-            continue
 
         labor, labor_error = _parse_labor(row, columns, users)
         if labor_error is not None:
             error(*labor_error)
             continue
         valid[number]["labor"].append(labor)
-
-        if progress is not None and (idx % 20 == 0 or row_num == len(rows)):
-            progress["processed"] = row_num
 
     if progress is not None:
         progress["processed"] = len(rows)
@@ -276,7 +271,6 @@ def _summary(total: int, valid_rows: list[dict], errors: list[dict], rowcounts: 
 
 
 def _operation(request: Request) -> sql_tasks.SqlOperation:
-    # id_user_change of the new orders_status row is the logged-in user
     id_user = request.session.get("user_id")
     assert isinstance(id_user, int)
     return sql_tasks.SqlOperation(

@@ -5,7 +5,7 @@
 {% block content %}
 <div class="page-header">
     <h1 class="page-title">Парсинг заказ нарядов</h1>
-    <p class="page-subtitle">Загрузка Excel-файла для присвоения родительского заказ-наряда (order_to_order)</p>
+    <p class="page-subtitle">Загрузите Excel-файл, чтобы присвоить родительский ЗН или проставить трудозатраты и изменить статус.</p>
 </div>
 
 <div class="card" style="margin-bottom: 24px;">
@@ -161,14 +161,14 @@
         <h3 style="margin: 0 0 20px; font-size: 18px; font-weight: 600;">{{ title }}</h3>
         <p style="margin: 0 0 24px; font-size: 14px; color: var(--text-secondary);">{{ description }}</p>
         <div style="display: flex; flex-direction: column; gap: 12px;">
-            <button onclick="runOrderAction('{{ operation }}', '{{ filename_sql }}')" style="display: flex; align-items: center; gap: 12px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 12px; background: #fff; cursor: pointer; transition: border-color 0.15s, background 0.15s; text-align: left; font-size: 14px;">
+            <button onclick="runOrderAction('{{ operation }}', 'generate', '{{ filename_sql }}')" style="display: flex; align-items: center; gap: 12px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 12px; background: #fff; cursor: pointer; transition: border-color 0.15s, background 0.15s; text-align: left; font-size: 14px;">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="#1976d2"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
                 <div>
                     <div style="font-weight: 500;">Скачать SQL-файл</div>
                     <div style="font-size: 12px; color: var(--text-hint); margin-top: 2px;">Файл {{ filename_sql }} для ручного запуска</div>
                 </div>
             </button>
-            <button onclick="runOrderAction('{{ operation }}')" style="display: flex; align-items: center; gap: 12px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 12px; background: #fff; cursor: pointer; transition: border-color 0.15s, background 0.15s; text-align: left; font-size: 14px;">
+            <button onclick="runOrderAction('{{ operation }}', 'execute')" style="display: flex; align-items: center; gap: 12px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 12px; background: #fff; cursor: pointer; transition: border-color 0.15s, background 0.15s; text-align: left; font-size: 14px;">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="#2e7d32"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
                 <div>
                     <div style="font-weight: 500;">Выполнить в базе данных</div>
