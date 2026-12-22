@@ -25,6 +25,7 @@ from controllers.active_hierarchy import ActiveHierarchyController
 from controllers.auth import AuthController
 from controllers.jira import JiraController
 from controllers.mileage_correction import MileageCorrectionController
+from controllers.order_labor_costs import LaborCostsController
 from controllers.order_parser import OrderParserController
 from controllers.reports import ReportsController
 from controllers.settings import SettingsController
@@ -108,6 +109,7 @@ app = Litestar(
         ActiveHierarchyController,
         *ptoir_parser_package.CONTROLLERS,
         OrderParserController,
+        LaborCostsController,
         MileageCorrectionController,
         JiraController,
         ReportsController,

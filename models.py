@@ -336,6 +336,44 @@ class Orders(Base):
     order_number: Mapped[str | None] = mapped_column(String, nullable=True)
     id_active: Mapped[int | None] = mapped_column(Integer, nullable=True)
     id_ptoir: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    id_orders_status: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    id_labor_results: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class OrdersStatus(Base):
+    __tablename__ = "orders_status"
+    __table_args__ = {"schema": "public"}
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    order_number: Mapped[str | None] = mapped_column(String, nullable=True)
+    id_orders_status_types: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    date_status: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    id_user_change: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class OrdersStatusTypes(Base):
+    __tablename__ = "orders_status_types"
+    __table_args__ = {"schema": "public"}
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    status: Mapped[str | None] = mapped_column(String, nullable=True)
+
+
+class OrderStatusTransaction(Base):
+    __tablename__ = "fdw_order_status_transactions"
+    __table_args__ = {"schema": "public"}
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    from_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    to_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class OrdersToLaborCosts(Base):
+    __tablename__ = "orders_to_labor_costs"
+    __table_args__ = {"schema": "public"}
+
+    id_order: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id_labor_costs: Mapped[int] = mapped_column(Integer, primary_key=True)
 
 
 class Techcard(Base):
