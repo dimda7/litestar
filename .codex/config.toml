@@ -1,0 +1,38 @@
+[mcp_servers.postgres-grom-my_test]
+command = "/my_hdd/ii/litestar/venv/bin/python"
+cwd = "/my_hdd/ii/litestar"
+env_vars = ["MCP_POSTGRES_URI"]
+args = ["-c", '''
+import os
+
+from dotenv import dotenv_values
+
+uri = os.environ.get("MCP_POSTGRES_URI") or dotenv_values(".env").get("MCP_POSTGRES_URI")
+if not uri:
+    raise SystemExit("MCP_POSTGRES_URI is missing")
+os.environ["DATABASE_URI"] = uri
+os.execv("/home/user/.local/bin/postgres-mcp", ["postgres-mcp", "--access-mode=restricted"])
+''']
+
+[mcp_servers.playwright]
+command = "npx"
+args = ["-y", "@playwright/mcp@latest", "--headless"]
+startup_timeout_sec = 30
+
+[mcp_servers.context7]
+command = "npx"
+args = ["-y", "@upstash/context7-mcp"]
+env_vars = ["CONTEXT7_API_KEY"]
+startup_timeout_sec = 30
+
+[mcp_servers.github]
+command = "bash"
+args = ["-c", '''
+if [[ -z "$GITHUB_PERSONAL_ACCESS_TOKEN" ]]; then
+    GITHUB_PERSONAL_ACCESS_TOKEN="$(gh auth token)" || exit 1
+fi
+export GITHUB_PERSONAL_ACCESS_TOKEN
+exec npx -y @modelcontextprotocol/server-github
+''']
+env_vars = ["GITHUB_PERSONAL_ACCESS_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"]
+startup_timeout_sec = 30
