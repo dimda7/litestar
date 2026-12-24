@@ -21,7 +21,7 @@ services:
     ports:
       # Inside the container the app listens on ${SERVER_PORT:-8011} (see the Dockerfile
       # CMD). If you change SERVER_PORT in .env, fix the right-hand side here too.
-      - "8011:8011"
+      - "8012:8011"
     volumes:
       - parser_data:/app/parser_data
       - app_log:/app/log
